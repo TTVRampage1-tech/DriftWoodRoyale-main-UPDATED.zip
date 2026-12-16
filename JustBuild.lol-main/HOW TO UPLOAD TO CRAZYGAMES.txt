@@ -1,0 +1,27 @@
+Build Battle: Driftwood Royale - christmas bus optimized
+
+To put the game on CrazyGames, upload this file as-is:
+
+    CrazyGames-upload-christmas-bus-optimized.zip
+
+(It is the contents of the "crazygames" folder, with index.html at the top of the zip.)
+
+In the CrazyGames submission form, turn ON "Progress Save". The friends list is saved with
+the CrazyGames Data module, which CrazyGames switches off unless Progress Save is on.
+
+After uploading, the lobby footer (bottom right) should say "Build Battle · v13".
+If it shows an older version, CrazyGames is still running an older upload.
+
+"SDK not currently detected": the CrazyGames SDK only switches on when the game runs on
+CrazyGames itself (their preview/QA tool or the live page) or on localhost. On any other site
+it stays off and the game just runs without it. v13 starts the SDK the moment the page opens,
+so the QA tool detects it straight away.
+
+Credits: a few of the outfit models (Riot Rae, Bone Chiller, Shambler, Swamp Ghoul) come from
+Poly Pizza authors other than Quaternius. If their licence is CC-BY, add the credits from
+source/CREDITS.md ("Outfits") to the game's description on CrazyGames.
+
+Do NOT upload the whole project, the "source" folder, or "source/crazygames"
+(that one is only the starting page used when rebuilding from source, not the game).
+
+To play on your own computer: run-locally/Play on Windows.bat (it plays the "web" folder).

@@ -1,0 +1,9 @@
+xmas.glb - Christmas decorations (snowy and decorated trees, snowmen, presents, candy canes, reindeer,
+sleds, lanterns, nutcrackers, gingerbread men, benches, snow piles)
+
+Made from "Holiday Kit" by Kenney (www.kenney.nl)
+License: Creative Commons Zero (CC0) - public domain, free for personal and commercial use.
+https://creativecommons.org/publicdomain/zero/1.0/
+Credit is not required, but thank you Kenney!
+
+The models were merged into one file with their shared colour map embedded; nothing else was changed.
