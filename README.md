@@ -7,6 +7,8 @@ A browser build-and-shoot game in the style of Fortnite. It has four modes:
 - **1v1 Box Fight**: against another real player in Frostbite Lodge, a small snowed-in winter hall (30 m square, solid log walls and a roof, icy floor, icicles, string lights, falling snow). Nothing is built at the start of a round; each round gives you 500 wood, 300 brick and 300 metal to build your own box, and the two players start on the hall's long sides with a frosted ice barrier down the middle between them for the first 10 seconds (nothing gets through it), then it drops. First to 5 rounds wins. Builds are instant (full strength the moment they go up). You can build right up to the sloping roof, and a reset button on each long wall clears every build in the hall when hit with the pickaxe (builds only; each button works once a minute).
 - **Free Build**: just you on the build-fight island with unlimited mats, to practise building and editing.
 
+> **Deploying (Vercel / any static host):** the root `vercel.json` serves the finished game from `web/` with no install or build step, so the live site always matches `web/` (the same build as `crazygames/`, minus the CrazyGames SDK). The `source/` folder is an older copy of the code and does not contain the latest changes.
+
 ## What's in this folder
 
 | Folder | What it is |
