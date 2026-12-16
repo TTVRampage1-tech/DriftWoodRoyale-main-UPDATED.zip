@@ -96,6 +96,49 @@
   </head>
   <body>
     <div id="root"><div id="boot"><div class="card"><div class="title">Driftwood Royale</div><div class="sub">Build · Loot · Survive</div><div class="bar"><i></i></div><div class="hint">Loading…</div></div></div></div>
-    <script type="module" src="./assets/main-ecc4f22f.js"></script>
+    <script type="module" src="./assets/main-smooth1.js"></script>
+    <button id="fs" type="button" aria-label="Toggle full screen" title="Full screen" hidden
+      style="flex:none;width:40px;height:40px;border:0;border-radius:999px;background:rgba(6,22,61,.85);color:#fff;font-size:20px;line-height:1;cursor:pointer;pointer-events:auto">⛶</button>
+    <script>
+      (function () {
+        var b = document.getElementById("fs"), d = document, el = d.documentElement;
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) return; // e.g. iPhone Safari has no full screen for web pages
+        function isFull() { return d.fullscreenElement || d.webkitFullscreenElement; }
+        function update() {
+          b.hidden = !!d.pointerLockElement; // out of the way while you are playing
+          b.title = isFull() ? "Exit full screen" : "Full screen";
+        }
+        b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var p = isFull() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : req.call(el);
+          if (p && p.catch) p.catch(function () {});
+          b.blur(); // so Space (jump) doesn't press the button again
+        });
+        ["fullscreenchange", "webkitfullscreenchange", "pointerlockchange"].forEach(function (n) {
+          d.addEventListener(n, update);
+        });
+        // live in the lobby's top bar, next to gold and gems (the game redraws the lobby, so put it back when needed)
+        function place() {
+          var f = d.querySelector('button[aria-label="Friends"]');
+          if (!f) { if (b.isConnected) b.remove(); return; }
+          if (b.nextSibling !== f) f.parentNode.insertBefore(b, f);
+          // narrow window: no room in the row, so sit just under the gems instead of pushing buttons off screen
+          b.style.position = "static";
+          var last = f.parentNode.lastElementChild;
+          if (last.getBoundingClientRect().right > innerWidth - 4) {
+            var g = f.parentNode.firstElementChild.getBoundingClientRect();
+            b.style.position = "fixed";
+            b.style.left = g.left + "px";
+            b.style.top = g.bottom + 8 + "px";
+          }
+        }
+        addEventListener("resize", place);
+        new MutationObserver(place).observe(d.getElementById("root"), { childList: true, subtree: true });
+        place();
+        update();
+      })();
+    </script>
   </body>
 </html>
