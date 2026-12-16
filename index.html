@@ -96,6 +96,31 @@
   </head>
   <body>
     <div id="root"><div id="boot"><div class="card"><div class="title">Driftwood Royale</div><div class="sub">Build · Loot · Survive</div><div class="bar"><i></i></div><div class="hint">Loading…</div></div></div></div>
-    <script type="module" src="./assets/main-ecc4f22f.js"></script>
+    <script type="module" src="./assets/main-smooth1.js"></script>
+    <button id="fs" type="button" aria-label="Toggle full screen" title="Full screen" hidden
+      style="position:fixed;right:10px;top:38%;z-index:2147483647;width:42px;height:42px;border:2px solid rgba(255,255,255,.75);border-radius:10px;background:rgba(6,22,61,.7);color:#fff;font-size:22px;line-height:1;cursor:pointer">⛶</button>
+    <script>
+      (function () {
+        var b = document.getElementById("fs"), d = document, el = d.documentElement;
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) return; // e.g. iPhone Safari has no full screen for web pages
+        function isFull() { return d.fullscreenElement || d.webkitFullscreenElement; }
+        function update() {
+          b.hidden = !!d.pointerLockElement; // out of the way while you are playing
+          b.title = isFull() ? "Exit full screen" : "Full screen";
+        }
+        b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var p = isFull() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : req.call(el);
+          if (p && p.catch) p.catch(function () {});
+          b.blur(); // so Space (jump) doesn't press the button again
+        });
+        ["fullscreenchange", "webkitfullscreenchange", "pointerlockchange"].forEach(function (n) {
+          d.addEventListener(n, update);
+        });
+        update();
+      })();
+    </script>
   </body>
 </html>
