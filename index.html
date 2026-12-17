@@ -5,23 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Build Battle: Driftwood Royale</title>
     <meta name="description" content="Drop onto Driftwood Isle with 15 rivals, loot chests, build walls and ramps, and be the last one standing as the storm closes in." />
-    <!-- CrazyGames SDK v3: must load before the game code -->
-    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
-    <script>
-      // start the CrazyGames SDK straight away, before the game code has even downloaded, so CrazyGames
-      // always sees it (and the loading bar), even on a slow connection
-      (function () {
-        try {
-          var sdk = window.CrazyGames && window.CrazyGames.SDK;
-          if (!sdk) return;
-          window.__crazyInit = sdk.init().then(function () {
-            try {
-              if (sdk.environment !== "disabled") sdk.game.loadingStart();
-            } catch (e) {}
-          });
-        } catch (e) {}
-      })();
-    </script>
+    <link rel="modulepreload" href="./assets/three-9e551ad5.js" />
+    <link rel="modulepreload" href="./assets/chunk-HDSOO5ZZ.js" />
+    <link rel="preload" href="./assets/app-dfc5c72b.css" as="style" />
+    <meta name="theme-color" content="#08357a" />
+        <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta property="og:title" content="Build Battle: Driftwood Royale" />
+    <meta property="og:description" content="Drop onto Driftwood Isle with 15 rivals, or take on a 1v1 build fight. Loot, build, edit and be the last one standing." />
+    <meta property="og:image" content="./og-image.jpg" />
+    <link rel="stylesheet" href="./assets/app-dfc5c72b.css" />
     <style>
       html,
       body,
@@ -100,10 +93,52 @@
         }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-B3siV80d.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Dci5fdrx.css">
   </head>
   <body>
     <div id="root"><div id="boot"><div class="card"><div class="title">Driftwood Royale</div><div class="sub">Build · Loot · Survive</div><div class="bar"><i></i></div><div class="hint">Loading…</div></div></div></div>
+    <script type="module" src="./assets/main-smooth1.js"></script>
+    <button id="fs" type="button" aria-label="Toggle full screen" title="Full screen" hidden
+      style="flex:none;width:40px;height:40px;border:0;border-radius:999px;background:rgba(6,22,61,.85);color:#fff;font-size:20px;line-height:1;cursor:pointer;pointer-events:auto">⛶</button>
+    <script>
+      (function () {
+        var b = document.getElementById("fs"), d = document, el = d.documentElement;
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) return; // e.g. iPhone Safari has no full screen for web pages
+        function isFull() { return d.fullscreenElement || d.webkitFullscreenElement; }
+        function update() {
+          b.hidden = !!d.pointerLockElement; // out of the way while you are playing
+          b.title = isFull() ? "Exit full screen" : "Full screen";
+        }
+        b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var p = isFull() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : req.call(el);
+          if (p && p.catch) p.catch(function () {});
+          b.blur(); // so Space (jump) doesn't press the button again
+        });
+        ["fullscreenchange", "webkitfullscreenchange", "pointerlockchange"].forEach(function (n) {
+          d.addEventListener(n, update);
+        });
+        // live in the lobby's top bar, next to gold and gems (the game redraws the lobby, so put it back when needed)
+        function place() {
+          var f = d.querySelector('button[aria-label="Friends"]');
+          if (!f) { if (b.isConnected) b.remove(); return; }
+          if (b.nextSibling !== f) f.parentNode.insertBefore(b, f);
+          // narrow window: no room in the row, so sit just under the gems instead of pushing buttons off screen
+          b.style.position = "static";
+          var last = f.parentNode.lastElementChild;
+          if (last.getBoundingClientRect().right > innerWidth - 4) {
+            var g = f.parentNode.firstElementChild.getBoundingClientRect();
+            b.style.position = "fixed";
+            b.style.left = g.left + "px";
+            b.style.top = g.bottom + 8 + "px";
+          }
+        }
+        addEventListener("resize", place);
+        new MutationObserver(place).observe(d.getElementById("root"), { childList: true, subtree: true });
+        place();
+        update();
+      })();
+    </script>
   </body>
 </html>
