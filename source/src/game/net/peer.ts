@@ -53,7 +53,7 @@ export type PeerEvents = {
   onError?: (kind: "taken" | "unreachable" | "server", detail?: string) => void;
 };
 
-type Pending = { pc: RTCPeerConnection; r?: RTCDataChannel; u?: RTCDataChannel; link: Link; queued: RTCIceCandidateInit[]; remoteSet: boolean; timer: number };
+type Pending = { offered?: boolean; pc: RTCPeerConnection; r?: RTCDataChannel; u?: RTCDataChannel; link: Link; queued: RTCIceCandidateInit[]; remoteSet: boolean; timer: number };
 
 export class Peer {
   readonly id: string;
@@ -65,6 +65,10 @@ export class Peer {
   private server: SignalServer;
   private outbox: SigMsg[] = [];
   ready = false;
+  /** Registered at least once: after that a dropped socket is reopened. */
+  private everReady = false;
+  private retry = 0;
+  private retryTimer = 0;
 
   constructor(id: string, events: PeerEvents, server: SignalServer = signalServerFromUrl()) {
     this.id = id;
@@ -94,12 +98,12 @@ export class Peer {
       }
       this.onSignal(m);
     };
-    ws.onerror = () => {
-      if (!this.ready) this.events.onError?.("server");
-    };
     ws.onclose = () => {
       window.clearInterval(this.beat);
-      if (!this.closed && !this.ready) this.events.onError?.("server");
+      if (this.closed) return;
+      if (!this.everReady) return this.events.onError?.("server");
+      this.ready = false;
+      this.retryTimer = window.setTimeout(() => this.openSocket(), Math.min(1000 * 2 ** this.retry++, 15000));
     };
     this.beat = window.setInterval(() => this.raw({ type: "HEARTBEAT" }), 5000);
   }
@@ -112,11 +116,16 @@ export class Peer {
   private onSignal(m: SigMsg) {
     if (m.type === "OPEN") {
       this.ready = true;
+      this.retry = 0;
       for (const o of this.outbox.splice(0)) this.raw(o);
-      this.events.onReady?.(this.id);
+      if (!this.everReady) {
+        this.everReady = true;
+        this.events.onReady?.(this.id);
+      }
       return;
     }
     if (m.type === "ID-TAKEN") {
+      if (this.everReady) return; // our old socket is still registered: the close handler retries
       this.events.onError?.("taken");
       this.destroy();
       return;
@@ -229,6 +238,7 @@ export class Peer {
   connect(remote: string, meta?: unknown) {
     if (this.links.has(remote)) return;
     const slot = this.makeSlot(remote, null);
+    slot.offered = true;
     this.wire(slot, slot.pc.createDataChannel("r", { ordered: true }));
     this.wire(slot, slot.pc.createDataChannel("u", { ordered: false, maxRetransmits: 0 }));
     void slot.pc
@@ -239,6 +249,9 @@ export class Peer {
   }
 
   private async answer(remote: string, sdp: RTCSessionDescriptionInit, meta: unknown) {
+    // both sides dialled at once: the lower id keeps its own offer
+    const cur = this.links.get(remote);
+    if (cur?.offered && !cur.link.open && this.id < remote) return;
     this.drop(remote);
     const slot = this.makeSlot(remote, meta);
     slot.pc.ondatachannel = (e) => this.wire(slot, e.channel);
@@ -278,6 +291,7 @@ export class Peer {
   destroy() {
     this.closed = true;
     window.clearInterval(this.beat);
+    window.clearTimeout(this.retryTimer);
     for (const id of [...this.links.keys()]) this.drop(id);
     try {
       this.ws?.close();

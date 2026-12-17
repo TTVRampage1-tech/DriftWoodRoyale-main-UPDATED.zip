@@ -58,6 +58,7 @@ class Friends {
   private noteId = 1;
   private timer = 0;
   private started = false;
+  private retryTimer = 0;
   /** Messages waiting for a link to a friend's browser to open. */
   private outbox = new Map<string, Msg[]>();
   /** When each friend's browser was last heard from. */
@@ -108,8 +109,9 @@ class Friends {
     this.name = name || "Builder";
   }
 
-  private goOnline(tries = 0) {
+  private goOnline() {
     if (!this.state.code) return;
+    window.clearTimeout(this.retryTimer);
     this.peer?.destroy();
     this.peer = new Peer(PREFIX + this.state.code, {
       onLink: (link) => this.flush(link),
@@ -118,7 +120,10 @@ class Friends {
         // a friend who isn't online: forget what was waiting for them (requests are kept and sent again later)
         if (kind === "unreachable" && detail) this.outbox.delete(detail);
         // the game is open in another tab (that one is online for friends), or the matchmaker is out of reach
-        if (kind === "server" && tries < 3) window.setTimeout(() => this.goOnline(tries + 1), 15000);
+        if (kind === "server" || kind === "taken") {
+          window.clearTimeout(this.retryTimer);
+          this.retryTimer = window.setTimeout(() => this.goOnline(), 15000);
+        }
       },
     });
   }
@@ -279,6 +284,7 @@ class Friends {
   }
 
   stop() {
+    window.clearTimeout(this.retryTimer);
     window.clearInterval(this.timer);
     this.peer?.destroy();
     this.peer = null;
