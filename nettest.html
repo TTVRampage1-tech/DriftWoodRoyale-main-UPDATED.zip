@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Multiplayer test</title>
+<style>body{font:16px system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}button,input{font:inherit;padding:.5rem}pre{white-space:pre-wrap}</style>
+<h2>Multiplayer test</h2><p>Device 1: press Host. Device 2: type that code and press Join.</p>
+<button id="h">Host</button> <input id="c" placeholder="code" size="8"> <button id="j">Join</button><pre id="o"></pre>
+<script>
+const say=t=>o.textContent+=t+"\n";
+const S=new URLSearchParams(location.search).get("signal")||"wss://0.peerjs.com/";
+const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]};
+const code=()=>Math.random().toString(36).slice(2,7).toUpperCase();
+let ws,pc,other,queue=[],ready=false;
+const send=(type,payload)=>ws.send(JSON.stringify({type,dst:other,payload}));
+function setup(){pc=new RTCPeerConnection(ICE);
+ pc.onicecandidate=e=>{if(!e.candidate)return;if(e.candidate.type==="srflx")say("OK: your network gave a public address (STUN)");send("CANDIDATE",{candidate:e.candidate})};
+ pc.onconnectionstatechange=()=>{say("direct connection: "+pc.connectionState);if(pc.connectionState==="failed")say("FAIL: these two networks block a direct link. A relay (TURN) server is needed.")}}
+const wire=ch=>ch.onopen=()=>say("SUCCESS: the two devices are connected.");
+const flush=async()=>{ready=true;for(const c of queue.splice(0))await pc.addIceCandidate(c)};
+function start(id,then){h.disabled=j.disabled=true;say("contacting matchmaking server...");
+ ws=new WebSocket(S+"peerjs?key=peerjs&id=nettest-"+id+"&token="+code()+"&version=1.5.4");
+ const slow=setTimeout(()=>say("FAIL: no answer from the matchmaking server after 10 s."),10000);
+ ws.onclose=()=>say("matchmaking server connection closed");
+ setInterval(()=>ws.readyState===1&&ws.send('{"type":"HEARTBEAT"}'),5000);
+ ws.onmessage=async e=>{const m=JSON.parse(e.data);
+  if(m.type==="OPEN"){clearTimeout(slow);say("OK: matchmaking server reached");then()}
+  else if(m.type==="OFFER"){other=m.src;setup();pc.ondatachannel=ev=>wire(ev.channel);await pc.setRemoteDescription(m.payload.sdp);await pc.setLocalDescription(await pc.createAnswer());send("ANSWER",{sdp:pc.localDescription});await flush()}
+  else if(m.type==="ANSWER"){await pc.setRemoteDescription(m.payload.sdp);await flush()}
+  else if(m.type==="CANDIDATE"){ready?pc.addIceCandidate(m.payload.candidate):queue.push(m.payload.candidate)}
+  else if(m.type==="EXPIRE")say("FAIL: no device is waiting with that code.");
+  else say("server says: "+m.type)}}
+h.onclick=()=>{const id=code();start(id,()=>say("YOUR CODE: "+id))};
+j.onclick=()=>{const id=c.value.trim().toUpperCase();start(code(),async()=>{other="nettest-"+id;setup();wire(pc.createDataChannel("r"));await pc.setLocalDescription(await pc.createOffer());send("OFFER",{sdp:pc.localDescription})})};
+</script>

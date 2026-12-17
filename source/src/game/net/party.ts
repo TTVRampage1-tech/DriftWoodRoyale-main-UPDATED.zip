@@ -247,6 +247,7 @@ class Party {
   }
 
   private qStart = 0;
+  private hostedAt = 0;
   private filling = false;
   /** 1v1 matchmaking: two real players, no bots and no time limit. */
   private isDuel() {
@@ -286,7 +287,7 @@ class Party {
       onReady: () => {
         window.clearTimeout(this.qFallback);
         // the wait counts from when you pressed Play
-        this.qEnds = this.qStart + QUEUE_WAIT * 1000;
+        this.hostedAt = performance.now();
         this.set({ leader: true, myId: id, members: [{ id, name: this.me.name, skin: this.me.skin, leader: true, fc: friends.state.code }] });
         window.clearInterval(this.qTimer);
         this.qTimer = window.setInterval(() => this.queueTick(), 120);
@@ -352,25 +353,19 @@ class Party {
       }
       return;
     }
-    const left = Math.max(0, (this.qEnds - performance.now()) / 1000);
-    if (left > 0 && found < QUEUE_MAX && !this.filling) {
-      this.set({ queueLeft: left });
-      this.broadcastRoster();
+    // no time limit: start the moment a second player is here (bots take the other places)
+    if (found >= 2) {
+      window.clearInterval(this.qTimer);
+      this.start();
       return;
     }
-    // the wait is over: the empty places fill with bots one by one (you see the count go up), then the match
-    this.filling = true;
-    const fill = Math.min(QUEUE_MAX - found, this.state.queueFill + 1);
-    this.set({ queueLeft: 0, queueFill: fill });
-    this.broadcastRoster();
-    if (found + fill >= QUEUE_MAX) {
+    this.set({ queueLeft: -1, queueFill: 0 });
+    // alone in a later lobby: look again from lobby 0 so two waiting players meet
+    if (!this.state.myId.endsWith("-0") && performance.now() - this.hostedAt > 15000) {
       window.clearInterval(this.qTimer);
-      // a moment on the full lobby, then go
-      window.setTimeout(() => {
-        if (this.started) return;
-        if (this.state.members.length > 1) this.start();
-        else this.soloStart();
-      }, 700);
+      this.set({ leader: false });
+      this.pool = this.homePool;
+      this.trySlot(0);
     }
   }
 
